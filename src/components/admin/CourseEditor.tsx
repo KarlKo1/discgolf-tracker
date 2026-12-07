@@ -23,6 +23,8 @@ type AdminOption = { id: string; email: string; role: string };
 
 type Draft = Omit<CourseWithHoles, "id">;
 
+const IMAGE_SUCCESS_MESSAGE = "Raja pilt salvestati edukalt.";
+
 const empty: Draft = {
   nameEt: "",
   nameEn: "",
@@ -45,7 +47,7 @@ export function CourseEditor({
   initial: CourseWithHoles | null;
   canEditAssignments: boolean;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (options?: { close?: boolean }) => void;
 }) {
   const t = useTranslations("admin");
 
@@ -81,6 +83,7 @@ export function CourseEditor({
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imageBusy, setImageBusy] = useState(false);
   const [imageMessage, setImageMessage] = useState("");
+  const [savedCourseId, setSavedCourseId] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   useEffect(() => {
@@ -109,6 +112,16 @@ export function CourseEditor({
 
     return () => URL.revokeObjectURL(previewUrl);
   }, [imageFile]);
+
+  useEffect(() => {
+    if (imageMessage !== IMAGE_SUCCESS_MESSAGE) return;
+
+    const timeoutId = window.setTimeout(() => {
+      setImageMessage("");
+    }, 3500);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [imageMessage]);
 
   function update<K extends keyof Draft>(key: K, value: Draft[K]) {
     setDraft((d) => ({ ...d, [key]: value }));
@@ -165,12 +178,13 @@ export function CourseEditor({
         body.assignedAdminIds = assignedAdminIds;
       }
 
-      const url = initial
-        ? `/api/admin/courses/${initial.id}`
+      const existingCourseId = initial?.id ?? savedCourseId;
+      const url = existingCourseId
+        ? `/api/admin/courses/${existingCourseId}`
         : "/api/admin/courses";
 
       const res = await fetch(url, {
-        method: initial ? "PUT" : "POST",
+        method: existingCourseId ? "PUT" : "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       });
@@ -182,8 +196,13 @@ export function CourseEditor({
       }
 
       const data = await res.json().catch(() => ({}));
+      const courseId = existingCourseId ?? data.course?.id ?? data.id ?? null;
 
-      return initial?.id ?? data.course?.id ?? data.id ?? null;
+      if (courseId) {
+        setSavedCourseId(courseId);
+      }
+
+      return courseId;
     } catch {
       setError("Raja salvestamine ebaõnnestus.");
       return null;
@@ -214,7 +233,7 @@ export function CourseEditor({
 
     try {
       // Kui rada on uus, salvesta see kõigepealt.
-      let courseId = initial?.id ?? null;
+      let courseId = initial?.id ?? savedCourseId;
 
       if (!courseId) {
         courseId = await save();
@@ -237,10 +256,10 @@ export function CourseEditor({
 
       setDraft((d) => ({ ...d, imageUrl: data.imageUrl }));
       setImageFile(null);
-      setImageMessage("Raja pilt laaditi edukalt üles.");
+      setImageMessage(IMAGE_SUCCESS_MESSAGE);
 
-      // Värskenda administraatori vaadet.
-      onSaved();
+      // Värskenda administraatori andmeid, kuid jäta redigeerimisaken avatuks.
+      onSaved({ close: false });
     } catch (err) {
       setImageMessage(
         err instanceof Error ? err.message : "Pildi üleslaadimine ebaõnnestus.",
@@ -372,16 +391,36 @@ export function CourseEditor({
             JPG, PNG ja WebP. Maksimaalne suurus 5 MB.
           </p>
 
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={(e) => {
-              setImageFile(e.target.files?.[0] ?? null);
-              setImageMessage("");
-            }}
-            disabled={imageBusy || busy}
-            className="block w-full text-sm"
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              id="course-image-file"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => {
+                setImageFile(e.target.files?.[0] ?? null);
+                setImageMessage("");
+              }}
+              disabled={imageBusy || busy}
+              className="sr-only"
+            />
+
+            <label
+              htmlFor="course-image-file"
+              className={`inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-700 ${
+                imageBusy || busy
+                  ? "pointer-events-none opacity-50"
+                  : "cursor-pointer"
+              }`}
+            >
+              {t("chooseCourseImage")}
+            </label>
+
+            {imageFile && (
+              <span className="break-all text-sm text-neutral-600 dark:text-neutral-300">
+                {imageFile.name}
+              </span>
+            )}
+          </div>
 
           <div className="flex flex-wrap gap-2">
             <button
@@ -409,7 +448,16 @@ export function CourseEditor({
           </div>
 
           {imageMessage && (
-            <p role="status" className="text-sm" aria-live="polite">
+            <p
+              role="status"
+              aria-live="polite"
+              className={`text-sm ${
+                imageMessage === IMAGE_SUCCESS_MESSAGE
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-red-600 dark:text-red-400"
+              }`}
+            >
+              {imageMessage === IMAGE_SUCCESS_MESSAGE && "✓ "}
               {imageMessage}
             </p>
           )}

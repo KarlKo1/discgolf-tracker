@@ -348,6 +348,7 @@
     "issueType_other_course": "Other course issue",
     "issueType_app_bug": "App bug",
     "issueType_other": "Other issue",
+    "chooseCourseImage": "Choose image",
 
     "courseNotices": {
       "manageButton": "Notices",

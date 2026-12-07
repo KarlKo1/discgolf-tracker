@@ -244,8 +244,11 @@ export function AdminDashboard() {
           initial={editing === "new" ? null : editing}
           canEditAssignments={isSuperuser}
           onClose={() => setEditing(null)}
-          onSaved={() => {
-            setEditing(null);
+          onSaved={(options) => {
+            if (options?.close !== false) {
+              setEditing(null);
+            }
+
             loadCourses();
             router.refresh();
           }}

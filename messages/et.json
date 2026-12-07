@@ -348,6 +348,7 @@
     "issueType_other_course": "Muu rajaprobleem",
     "issueType_app_bug": "Rakenduse viga",
     "issueType_other": "Muu probleem",
+    "chooseCourseImage": "Vali pilt",
 
     "courseNotices": {
       "manageButton": "Teated",

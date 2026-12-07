@@ -61,7 +61,8 @@ export async function POST(
   }
 
   const filename = `${randomUUID()}${extension}`;
-  const directory = path.join(process.cwd(), "public", "uploads", "courses");
+  const appRoot = process.env.APP_ROOT || process.cwd();
+  const directory = path.join(appRoot, " public", "uploads", "courses");
 
   await mkdir(directory, { recursive: true });
   await writeFile(

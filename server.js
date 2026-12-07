@@ -13,6 +13,7 @@
 // panel doesn't guarantee the working directory, so relying on process.cwd()
 // meant .env wasn't found and Next couldn't find the .next build output.
 require("@next/env").loadEnvConfig(__dirname, false);
+process.env.APP_ROOT = __dirname;
 
 const { createServer } = require("http");
 const nextModule = require("next");
